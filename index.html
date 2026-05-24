@@ -1,0 +1,1127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chess Memory</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --sq-light: #E8EDD4;
+  --sq-dark:  #4B5263;
+  --frame:    #2C303B;
+  --label-bg: #8796A8;
+  --accent-gold: #FFC947;
+  --accent-green: #4E9F3D;
+  --accent-red: #D83A3A;
+  --accent-orange: #E88A1A;
+  --bg-dark: #12131A;
+  --panel-bg: #1A1C24;
+  --sq: 68px;
+}
+
+body {
+  font-family: 'VT323', monospace;
+  font-size: 1.5rem;
+  background: var(--bg-dark);
+  color: #EEE;
+  min-height: 100vh;
+  overflow-x: hidden;
+  image-rendering: pixelated;
+}
+
+/* ===== LANDING ===== */
+#landing {
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: url('abstract-background-small-squares-pixels-black-gray-colors_444390-15934.jpg.avif') center/cover no-repeat;
+  position: relative;
+}
+#landing::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: rgba(0,0,0,0.55);
+}
+
+.landing-inner {
+  position: relative; z-index: 1;
+  display: flex; flex-direction: column; align-items: center; gap: 36px;
+  text-align: center;
+}
+
+.landing-title {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 2.6rem;
+  color: #fff;
+  line-height: 1.4;
+  text-shadow: 4px 4px 0px #000;
+}
+
+.mode-row { display: flex; gap: 0; }
+.mode-btn {
+  padding: 10px 40px; background: transparent; color: #8796A8;
+  border: 2px solid #4B5263; cursor: pointer;
+  font-family: 'Press Start 2P', monospace; font-size: 0.7rem;
+  transition: background 0.15s, color 0.15s;
+}
+.mode-btn:not(:last-child) { border-right: none; }
+.mode-btn.active { background: var(--accent-gold); color: #000; border-color: var(--accent-gold); }
+.mode-btn:hover:not(.active) { color: #fff; }
+
+.diff-row {
+  display: flex; gap: 0;
+}
+.diff-btn {
+  padding: 10px 28px; background: transparent; color: #8796A8;
+  border: 2px solid #4B5263; cursor: pointer;
+  font-family: 'Press Start 2P', monospace; font-size: 0.7rem;
+  transition: background 0.15s, color 0.15s;
+}
+.diff-btn:not(:last-child) { border-right: none; }
+.diff-btn.active {
+  background: var(--accent-gold);
+  color: #000; border-color: var(--accent-gold);
+}
+.diff-btn:hover:not(.active) { color: #fff; }
+
+.start-btn {
+  padding: 14px 52px;
+  background: var(--accent-green); color: #FFF;
+  border: 3px solid #000; cursor: pointer;
+  font-family: 'Press Start 2P', monospace; font-size: 1rem;
+  text-shadow: 2px 2px 0px #000;
+  box-shadow: 0 4px 0px #000;
+}
+.start-btn:hover { background: #5cb849; transform: translateY(2px); box-shadow: 0 2px 0px #000; }
+.start-btn:active { transform: translateY(4px); box-shadow: none; }
+
+/* ===== GAME PAGE ===== */
+#game {
+  display: none;
+  height: 100vh;
+  overflow: hidden;
+  flex-direction: column;
+  align-items: center;
+  padding: 16px 24px;
+  gap: 14px;
+}
+
+.game-header {
+  display: flex; align-items: center; justify-content: space-between;
+  width: 100%; flex-shrink: 0;
+  padding: 0 4px;
+}
+
+.game-body {
+  display: flex;
+  gap: 40px;
+  align-items: flex-start;
+  justify-content: center;
+  flex: 1;
+  width: 100%;
+  overflow: hidden;
+  padding-left: 60px;
+}
+
+.game-right {
+  display: flex;
+  flex-direction: column;
+  width: 260px;
+  flex-shrink: 0;
+  align-self: stretch;
+}
+
+.rp-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-bottom: 10%;
+}
+
+.rp-actions {
+  margin-top: 20px;
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  width: 100%;
+}
+
+.back-btn {
+  background: none; border: none; color: #8796A8;
+  padding: 0; cursor: pointer; font-family: inherit; font-size: 1.3rem;
+  letter-spacing: 1px;
+}
+.back-btn:hover { color: #FFF; }
+
+.phase-label {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 0.65rem; color: #596070; text-align: center; flex: 1;
+}
+
+.timer-display { display: none; }
+
+/* ===== MEMORIZE PANEL ===== */
+.memorize-panel { display: none; }
+.memorize-panel.visible {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  flex: 1;
+  padding-bottom: 20%;
+}
+
+.big-timer {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 6rem;
+  color: var(--accent-gold);
+  line-height: 1;
+}
+.big-timer.urgent { color: var(--accent-red); animation: blink 0.5s infinite steps(1); }
+
+.timer-label {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 0.55rem; color: #596070; letter-spacing: 1px;
+  margin-top: 8px;
+}
+
+@keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+
+/* ===== BOARD ===== */
+.board-section {
+  display: flex; gap: 24px; align-items: flex-start; flex-shrink: 0;
+}
+
+.board-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.board-caption {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 0.65rem; color: #596070;
+}
+
+.board-outer {
+  display: flex;
+  background: var(--frame);
+  padding: 10px;
+  border: 4px solid #000;
+}
+
+.rank-labels {
+  display: flex; flex-direction: column;
+  justify-content: space-around;
+  width: 20px;
+}
+.rank-labels span {
+  font-size: 1.2rem; color: #596070; text-align: center;
+  height: var(--sq); display: flex; align-items: center; justify-content: center;
+}
+
+.board-col { display: flex; flex-direction: column; }
+
+.board-grid {
+  display: grid;
+  grid-template-columns: repeat(8, var(--sq));
+  grid-template-rows: repeat(8, var(--sq));
+}
+
+.cell {
+  width: var(--sq); height: var(--sq);
+  position: relative;
+  display: flex; align-items: flex-end; justify-content: center;
+}
+.cell.light { background: var(--sq-light); }
+.cell.dark  { background: var(--sq-dark); }
+.cell.drag-over { outline: 3px solid var(--accent-gold); outline-offset: -3px; z-index: 5; }
+
+.cell.correct { background: var(--accent-green) !important; }
+.cell.wrong   { background: var(--accent-red) !important; }
+.cell.missed  { background: var(--accent-orange) !important; }
+
+.file-labels { display: flex; justify-content: space-around; margin-top: 2px; margin-left: 20px; }
+.file-labels span {
+  font-size: 1.2rem; color: #596070;
+  width: var(--sq); text-align: center;
+}
+
+.piece-img {
+  width: 48px; height: 96px;
+  image-rendering: pixelated;
+  position: absolute; bottom: 4px;
+  left: 50%; transform: translateX(-50%);
+  pointer-events: none; z-index: 2;
+}
+
+/* ===== TRAY ===== */
+.tray-section {
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+}
+.tray-label {
+  font-family: 'Press Start 2P', monospace; font-size: 0.55rem; color: #596070;
+}
+.tray {
+  display: flex; flex-wrap: wrap; gap: 6px; justify-content: center;
+}
+.tray-slot {
+  width: 52px; height: 64px;
+  display: flex; align-items: flex-end; justify-content: center;
+  cursor: grab; position: relative;
+  transition: transform 0.1s;
+}
+.tray-slot:hover { transform: translateY(-4px); }
+.tray-slot.selected { transform: translateY(-6px); }
+.tray-slot.selected img { filter: drop-shadow(0 0 6px var(--accent-gold)); }
+.tray-slot.used { opacity: 0; pointer-events: none; }
+.tray-slot img {
+  width: 36px; height: 72px;
+  image-rendering: pixelated;
+  position: absolute; bottom: 0;
+}
+
+/* ===== SCORE ===== */
+.score-section {
+  display: flex; flex-direction: column; gap: 6px; width: 100%;
+}
+.score-big {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 1.6rem; color: var(--accent-gold);
+}
+.score-pct { color: #8796A8; font-size: 1.4rem; }
+.score-legend { display: flex; gap: 16px; font-size: 1.1rem; margin-top: 4px; flex-wrap: wrap; }
+.score-legend span { display: flex; align-items: center; gap: 6px; }
+.dot { width: 12px; height: 12px; }
+.dot-g { background: var(--accent-green); }
+.dot-r { background: var(--accent-red); }
+.dot-y { background: var(--accent-orange); }
+
+/* ===== ACTIONS ===== */
+.action-row { display: flex; gap: 12px; width: 100%; }
+.action-btn {
+  padding: 10px 20px; border: 3px solid #000; cursor: pointer;
+  font-family: 'Press Start 2P', monospace; font-size: 0.75rem;
+  transition: opacity 0.1s, transform 0.1s;
+}
+.action-btn:hover { opacity: 0.85; transform: translateY(1px); }
+
+.btn-primary { background: var(--accent-gold); color: #000; }
+.btn-secondary { background: #2C303B; color: #EEE; border-color: #2C303B; }
+
+/* ===== BRICKS MODE ===== */
+.board-grid.bricks-mode .cell.light,
+.board-grid.bricks-mode .cell.dark {
+  background: #12131A;
+  border-right: 1px solid #2C303B;
+  border-bottom: 1px solid #2C303B;
+}
+.board-grid.bricks-mode .cell { align-items: center; justify-content: center; }
+.res-board-grid.bricks-mode .cell.light,
+.res-board-grid.bricks-mode .cell.dark {
+  background: #12131A;
+  border-right: 1px solid #2C303B;
+  border-bottom: 1px solid #2C303B;
+}
+.res-board-grid.bricks-mode .cell { align-items: center; justify-content: center; }
+
+.brick-block {
+  width: calc(var(--sq) - 10px); height: calc(var(--sq) - 10px);
+  border-radius: 3px; flex-shrink: 0;
+  border-bottom: 4px solid rgba(0,0,0,0.35);
+  border-right:  2px solid rgba(0,0,0,0.2);
+  border-top:    3px solid rgba(255,255,255,0.2);
+}
+.res-board-grid .brick-block {
+  width: calc(var(--res-sq) - 8px); height: calc(var(--res-sq) - 8px);
+}
+@keyframes brickPop {
+  from { transform: scale(0.3); opacity: 0; }
+  to   { transform: scale(1);   opacity: 1; }
+}
+.brick-pop { animation: brickPop 0.12s ease-out forwards; }
+
+.tray-slot .brick-block { width: 38px; height: 38px; }
+.tray-slot.selected .brick-block { box-shadow: 0 0 0 3px var(--accent-gold); }
+
+/* ===== RESULTS VIEW ===== */
+:root { --res-sq: 44px; }
+
+#resultsView {
+  display: flex; flex-direction: column; align-items: center;
+  gap: 20px; width: 100%; flex: 1; overflow: hidden;
+}
+
+.results-boards {
+  display: flex; gap: 24px; justify-content: center; align-items: flex-start;
+}
+
+.res-board-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.res-board-caption { font-family: 'Press Start 2P', monospace; font-size: 0.6rem; color: #596070; }
+
+.res-board-outer {
+  display: flex; background: var(--frame);
+  padding: 8px; border: 4px solid #000;
+}
+
+.res-rank-labels {
+  display: flex; flex-direction: column; justify-content: space-around; width: 16px;
+}
+.res-rank-labels span {
+  font-size: 1rem; color: #596070; text-align: center;
+  height: var(--res-sq); display: flex; align-items: center; justify-content: center;
+}
+
+.res-board-col { display: flex; flex-direction: column; }
+
+.res-board-grid {
+  display: grid;
+  grid-template-columns: repeat(8, var(--res-sq));
+  grid-template-rows: repeat(8, var(--res-sq));
+}
+.res-board-grid .cell { width: var(--res-sq); height: var(--res-sq); }
+.res-board-grid .piece-img { width: 30px; height: 60px; bottom: 2px; }
+
+.res-file-labels { display: flex; justify-content: space-around; margin-top: 2px; margin-left: 16px; }
+.res-file-labels span { font-size: 1rem; color: #596070; width: var(--res-sq); text-align: center; }
+
+.results-stats {
+  display: flex; gap: 20px; justify-content: center;
+}
+.stat-box {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 6px; padding: 14px 28px;
+  min-width: 160px;
+}
+.stat-val {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 2.2rem; color: var(--accent-gold); line-height: 1;
+}
+.stat-lbl {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 0.65rem; color: #596070; letter-spacing: 2px;
+}
+.stat-box.stat-green .stat-val { color: var(--accent-green); }
+
+.results-footer {
+  display: flex; align-items: center; justify-content: center;
+  gap: 40px; width: 100%;
+}
+
+/* ===== INTRO POPUP ===== */
+#introPopup {
+  display: none;
+  position: fixed; inset: 0; z-index: 100;
+  align-items: center; justify-content: center;
+  background: rgba(0,0,0,0.7);
+}
+#introPopup.show { display: flex; }
+
+.intro-box {
+  background: #1A1C24;
+  border: 3px solid #fff;
+  padding: 36px 44px;
+  display: flex; flex-direction: column; gap: 20px;
+  max-width: 380px; width: 90%;
+  box-shadow: 8px 8px 0 #000;
+}
+.intro-box h2 {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 0.85rem; color: var(--accent-gold);
+  letter-spacing: 1px;
+}
+.intro-steps {
+  display: flex; flex-direction: column; gap: 10px;
+  color: #ccc; font-size: 1.25rem; line-height: 1.4;
+}
+.intro-steps li { list-style: none; display: flex; gap: 10px; }
+.intro-steps li span { color: var(--accent-gold); flex-shrink: 0; }
+.intro-ok {
+  align-self: flex-end;
+  padding: 8px 28px;
+  background: var(--accent-gold); color: #000;
+  border: 3px solid #000; cursor: pointer;
+  font-family: 'Press Start 2P', monospace; font-size: 0.7rem;
+  box-shadow: 0 3px 0 #000;
+}
+.intro-ok:hover { opacity: 0.85; transform: translateY(1px); box-shadow: 0 2px 0 #000; }
+
+@media (max-width: 600px) {
+  :root { --sq: 42px; }
+  .piece-img { width: 30px; height: 60px; bottom: 2px; }
+  .tray-slot { width: 40px; height: 52px; }
+  .tray-slot img { width: 24px; height: 48px; }
+  .big-timer { font-size: 4rem; }
+}
+</style>
+</head>
+<body>
+
+<!-- ===== LANDING ===== -->
+<div id="landing">
+  <div class="landing-inner">
+    <div class="landing-title">TEST YOUR<br>MEMORY</div>
+    <div class="mode-row">
+      <button class="mode-btn active" data-mode="chess">CHESS</button>
+      <button class="mode-btn" data-mode="bricks">BRICKS</button>
+    </div>
+    <div class="diff-row">
+      <button class="diff-btn" data-diff="easy">EASY</button>
+      <button class="diff-btn active" data-diff="medium">MEDIUM</button>
+      <button class="diff-btn" data-diff="hard">HARD</button>
+    </div>
+    <button class="start-btn" id="startBtn">START GAME</button>
+  </div>
+</div>
+
+<!-- ===== GAME ===== -->
+<div id="game">
+
+  <div class="game-header">
+    <button class="back-btn" id="backBtn">← MENU</button>
+    <div class="phase-label" id="phaseLabel">GET READY</div>
+    <div class="timer-display" id="timerDisplay"></div>
+  </div>
+
+  <div class="game-body">
+
+    <!-- LEFT: board(s) -->
+    <div class="board-section" id="boardSection">
+      <div class="board-wrap">
+        <div class="board-caption" id="mainCaption">BOARD</div>
+        <div class="board-outer">
+          <div class="rank-labels" id="rankLabels"></div>
+          <div class="board-col">
+            <div class="board-grid" id="mainBoard"></div>
+            <div class="file-labels" id="fileLabels"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="board-wrap" id="origWrap" style="display:none">
+        <div class="board-caption">ORIGINAL</div>
+        <div class="board-outer">
+          <div class="rank-labels" id="origRankLabels"></div>
+          <div class="board-col">
+            <div class="board-grid" id="origBoard"></div>
+            <div class="file-labels" id="origFileLabels"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL -->
+    <div class="game-right">
+
+      <div class="rp-content">
+        <!-- Memorize phase -->
+        <div class="memorize-panel" id="memorizePanel">
+          <div class="big-timer" id="bigTimer">10</div>
+          <div class="timer-label">SECONDS TO MEMORIZE</div>
+          <button class="action-btn btn-secondary" id="readyBtn" style="margin-top:24px">I'M READY</button>
+        </div>
+
+        <!-- Recall phase -->
+        <div class="tray-section" id="traySection" style="display:none">
+          <div class="tray-label">PIECES</div>
+          <div class="tray" id="tray"></div>
+          <button class="action-btn btn-primary" id="submitBtn" style="display:none; margin-top:20px">SUBMIT</button>
+        </div>
+
+      </div>
+
+      <!-- actionRow kept for JS targeting -->
+      <div class="rp-actions" id="actionRow" style="display:none"></div>
+
+    </div>
+  </div>
+
+  <!-- ===== RESULTS VIEW ===== -->
+  <div id="resultsView" style="display:none">
+    <div class="results-stats">
+      <div class="stat-box">
+        <div class="stat-val" id="scoreBig">0 / 0</div>
+        <div class="stat-lbl">PIECES</div>
+      </div>
+      <div class="stat-box stat-green">
+        <div class="stat-val" id="scorePct">0%</div>
+        <div class="stat-lbl">ACCURACY</div>
+      </div>
+    </div>
+    <div class="results-boards">
+      <div class="res-board-wrap">
+        <div class="res-board-caption">YOUR ANSWER</div>
+        <div class="res-board-outer">
+          <div class="res-rank-labels" id="resRankLabels1"></div>
+          <div class="res-board-col">
+            <div class="res-board-grid" id="resBoardMain"></div>
+            <div class="res-file-labels" id="resFileLabels1"></div>
+          </div>
+        </div>
+      </div>
+      <div class="res-board-wrap">
+        <div class="res-board-caption">ORIGINAL</div>
+        <div class="res-board-outer">
+          <div class="res-rank-labels" id="resRankLabels2"></div>
+          <div class="res-board-col">
+            <div class="res-board-grid" id="resBoardOrig"></div>
+            <div class="res-file-labels" id="resFileLabels2"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="results-footer">
+      <div class="score-legend">
+        <span><span class="dot dot-g"></span> Correct</span>
+        <span><span class="dot dot-r"></span> Wrong</span>
+        <span><span class="dot dot-y"></span> Missed</span>
+      </div>
+      <button class="action-btn btn-secondary" id="replayBtn">PLAY AGAIN</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- INTRO POPUP -->
+<div id="introPopup">
+  <div class="intro-box">
+    <h2>HOW TO PLAY</h2>
+    <ul class="intro-steps">
+      <li><span>01</span> Memorize where every piece is on the board.</li>
+      <li><span>02</span> Timer runs out — board clears.</li>
+      <li><span>03</span> Drag or click pieces back to their squares.</li>
+      <li><span>04</span> Hit Submit to see your score.</li>
+    </ul>
+    <button class="intro-ok" id="introOk">GOT IT</button>
+  </div>
+</div>
+
+<script>
+// ---- ASSETS ----
+const PIECE_IMGS = {
+  W_King:   'pixel chess_v1.2/16x32 pieces/W_King.png',
+  W_Queen:  'pixel chess_v1.2/16x32 pieces/W_Queen.png',
+  W_Rook:   'pixel chess_v1.2/16x32 pieces/W_Rook.png',
+  W_Bishop: 'pixel chess_v1.2/16x32 pieces/W_Bishop.png',
+  W_Knight: 'pixel chess_v1.2/16x32 pieces/W_Knight.png',
+  W_Pawn:   'pixel chess_v1.2/16x32 pieces/W_Pawn.png',
+  B_King:   'pixel chess_v1.2/16x32 pieces/B_King.png',
+  B_Queen:  'pixel chess_v1.2/16x32 pieces/B_Queen.png',
+  B_Rook:   'pixel chess_v1.2/16x32 pieces/B_Rook.png',
+  B_Bishop: 'pixel chess_v1.2/16x32 pieces/B_Bishop.png',
+  B_Knight: 'pixel chess_v1.2/16x32 pieces/B_Knight.png',
+  B_Pawn:   'pixel chess_v1.2/16x32 pieces/B_Pawn.png',
+};
+
+// ===== BRICKS MODE =====
+const BRICK_COLORS = {
+  brick_red:    '#C0392B',
+  brick_blue:   '#2471A3',
+  brick_green:  '#1E8449',
+  brick_yellow: '#D4AC0D',
+  brick_purple: '#7D3C98',
+};
+const BRICK_TYPES = Object.keys(BRICK_COLORS);
+
+function generateBricksPosition(difficulty) {
+  const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const COUNTS = { easy: [5, 8], medium: [12, 16], hard: [20, 26] };
+  const [min, max] = COUNTS[difficulty];
+  const total = rnd(min, max);
+  const board = {};
+  const heights = Array(8).fill(0);
+  let placed = 0;
+  while (placed < total) {
+    const col = rnd(0, 7);
+    if (heights[col] < 7) {
+      const row = 7 - heights[col];
+      board[`${row},${col}`] = BRICK_TYPES[Math.floor(Math.random() * BRICK_TYPES.length)];
+      heights[col]++;
+      placed++;
+    }
+  }
+  return board;
+}
+
+function makePieceEl(pieceKey) {
+  if (gameMode === 'bricks') {
+    const div = document.createElement('div');
+    div.className = 'brick-block';
+    div.dataset.piece = pieceKey;
+    div.style.background = BRICK_COLORS[pieceKey];
+    return div;
+  }
+  return makePieceImg(pieceKey);
+}
+
+function revealBricksOneByOne(boardEl) {
+  const entries = Object.entries(solution);
+  entries.sort(([a], [b]) => {
+    const [ar, ac] = a.split(',').map(Number);
+    const [br, bc] = b.split(',').map(Number);
+    return ar !== br ? br - ar : ac - bc;
+  });
+  entries.forEach(([key, piece], i) => {
+    setTimeout(() => {
+      const [r, c] = key.split(',').map(Number);
+      const cell = boardEl.children[r * 8 + c];
+      if (cell && !cell.querySelector('.brick-block')) {
+        const el = makePieceEl(piece);
+        el.classList.add('brick-pop');
+        cell.appendChild(el);
+      }
+    }, i * 220);
+  });
+}
+
+// Procedural position generator — unique realistic layout every game
+function generatePosition(difficulty) {
+  const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+
+  const board = {};
+  const key = (r, c) => `${r},${c}`;
+  function place(piece, r, c) { board[key(r, c)] = piece; }
+  function isFree(r, c) { return r >= 0 && r < 8 && c >= 0 && c < 8 && !board[key(r, c)]; }
+
+  function findFreeSquare(minR, maxR, minC = 0, maxC = 7) {
+    const candidates = [];
+    for (let r = minR; r <= maxR; r++)
+      for (let c = minC; c <= maxC; c++)
+        if (isFree(r, c)) candidates.push([r, c]);
+    return candidates.length ? candidates[Math.floor(Math.random() * candidates.length)] : null;
+  }
+
+  // Kings: realistic placement (castled or central endgame)
+  // Row 0 = rank 8 (black back), row 7 = rank 1 (white back)
+  const KING_PATTERNS = [
+    [[7,6],[0,6]], [[7,2],[0,2]],  // both same-side castled
+    [[7,6],[0,2]], [[7,2],[0,6]],  // opposite castling
+    [[7,4],[0,4]], [[7,3],[0,3]],  // central (endgame)
+    [[6,3],[1,4]], [[6,4],[1,3]],  // advanced kings (deep endgame)
+    [[7,5],[0,5]], [[7,1],[0,1]],
+  ];
+  const [wkPos, bkPos] = pick(KING_PATTERNS);
+  place('W_King', wkPos[0], wkPos[1]);
+  place('B_King', bkPos[0], bkPos[1]);
+
+  const CONFIGS = {
+    easy:   { wPawns:[1,2], bPawns:[1,2], wMinors:[0,0], bMinors:[0,0], wRooks:[0,1], bRooks:[0,1], wQueens:[0,0], bQueens:[0,0] },
+    medium: { wPawns:[3,5], bPawns:[3,5], wMinors:[0,1], bMinors:[0,1], wRooks:[1,2], bRooks:[1,2], wQueens:[0,0], bQueens:[0,0] },
+    hard:   { wPawns:[4,6], bPawns:[4,6], wMinors:[1,3], bMinors:[1,3], wRooks:[1,2], bRooks:[1,2], wQueens:[0,1], bQueens:[0,1] },
+  };
+  const cfg = CONFIGS[difficulty];
+  const cnt = ([a, b]) => rnd(a, b);
+
+  // Pawns: rows 1–6 only (row 0 = black back rank, row 7 = white back rank — both illegal for pawns)
+  // Spread across distinct columns to avoid doubled pawns
+  const cols = [0,1,2,3,4,5,6,7];
+
+  // White pawns prefer rows 3–6 (own half, typical advancing pawns)
+  const wPawnCols = shuffle([...cols]).slice(0, cnt(cfg.wPawns));
+  for (const col of wPawnCols) {
+    const row = rnd(3, 6);
+    const sq = isFree(row, col) ? [row, col] : findFreeSquare(1, 6, col, col);
+    if (sq) place('W_Pawn', sq[0], sq[1]);
+  }
+
+  // Black pawns prefer rows 1–4 (own half, typical advancing pawns)
+  const bPawnCols = shuffle([...cols]).slice(0, cnt(cfg.bPawns));
+  for (const col of bPawnCols) {
+    const row = rnd(1, 4);
+    const sq = isFree(row, col) ? [row, col] : findFreeSquare(1, 6, col, col);
+    if (sq) place('B_Pawn', sq[0], sq[1]);
+  }
+
+  // Minor pieces (knights & bishops)
+  const W_MINORS = ['W_Knight', 'W_Bishop'];
+  const B_MINORS = ['B_Knight', 'B_Bishop'];
+  for (let i = 0; i < cnt(cfg.wMinors); i++) { const sq = findFreeSquare(0,7); if (sq) place(pick(W_MINORS), sq[0], sq[1]); }
+  for (let i = 0; i < cnt(cfg.bMinors); i++) { const sq = findFreeSquare(0,7); if (sq) place(pick(B_MINORS), sq[0], sq[1]); }
+
+  // Rooks
+  for (let i = 0; i < cnt(cfg.wRooks); i++) { const sq = findFreeSquare(0,7); if (sq) place('W_Rook', sq[0], sq[1]); }
+  for (let i = 0; i < cnt(cfg.bRooks); i++) { const sq = findFreeSquare(0,7); if (sq) place('B_Rook', sq[0], sq[1]); }
+
+  // Queens (hard mode only)
+  for (let i = 0; i < cnt(cfg.wQueens); i++) { const sq = findFreeSquare(0,7); if (sq) place('W_Queen', sq[0], sq[1]); }
+  for (let i = 0; i < cnt(cfg.bQueens); i++) { const sq = findFreeSquare(0,7); if (sq) place('B_Queen', sq[0], sq[1]); }
+
+  return board;
+}
+
+const DIFF_CONFIG = {
+  easy:   { count: 6,  time: 10 },
+  medium: { count: 12, time: 10 },
+  hard:   { count: 32, time: 10 },
+};
+
+// ---- STATE ----
+let gameMode = 'chess';
+let diff = 'medium';
+let solution = {};
+let playerAnswer = {};
+let trayItems = [];
+let selected = null;
+let dragPayload = null;
+let phase = 'idle';
+let timerInterval = null;
+let timeLeft = 0;
+const timerEndSfx = new Audio('freesound_community-timeout-90320.mp3');
+
+// ---- INIT ----
+buildLabels();
+document.getElementById('introOk').addEventListener('click', () => {
+  document.getElementById('introPopup').classList.remove('show');
+  resumeTimer();
+});
+
+let timerPaused = false;
+function resumeTimer() {
+  if (!timerPaused) return;
+  timerPaused = false;
+  if (gameMode === 'bricks') revealBricksOneByOne(document.getElementById('mainBoard'));
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    updateTimer();
+    if (timeLeft <= 0) { clearInterval(timerInterval); timerEndSfx.play(); startRecall(); }
+  }, 1000);
+}
+
+document.querySelectorAll('.mode-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    gameMode = btn.dataset.mode;
+  });
+});
+
+document.querySelectorAll('.diff-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    diff = btn.dataset.diff;
+  });
+});
+
+document.getElementById('startBtn').addEventListener('click', () => {
+  document.getElementById('landing').style.display = 'none';
+  document.getElementById('game').style.display = 'flex';
+  startGame();
+});
+
+document.getElementById('backBtn').addEventListener('click', () => {
+  clearInterval(timerInterval);
+  document.getElementById('game').style.display = 'none';
+  document.getElementById('landing').style.display = 'flex';
+});
+
+document.getElementById('readyBtn').addEventListener('click', () => { clearInterval(timerInterval); startRecall(); });
+
+document.getElementById('submitBtn').addEventListener('click', showResults);
+document.getElementById('replayBtn').addEventListener('click', startGame);
+
+// ---- LABELS ----
+function buildLabels() {
+  const ranks = ['8','7','6','5','4','3','2','1'];
+  const files = ['A','B','C','D','E','F','G','H'];
+  function fill(rankEl, fileEl) {
+    rankEl.innerHTML = ranks.map(r => `<span>${r}</span>`).join('');
+    fileEl.innerHTML = files.map(f => `<span>${f}</span>`).join('');
+  }
+  fill(document.getElementById('rankLabels'), document.getElementById('fileLabels'));
+  fill(document.getElementById('origRankLabels'), document.getElementById('origFileLabels'));
+}
+
+// ---- GAME START ----
+function startGame() {
+  clearInterval(timerInterval);
+  solution = {}; playerAnswer = {}; trayItems = []; selected = null; dragPayload = null;
+  phase = 'idle';
+
+  document.getElementById('resultsView').style.display = 'none';
+  document.getElementById('game').querySelector('.game-body').style.display = 'flex';
+  document.getElementById('memorizePanel').classList.remove('visible');
+  document.getElementById('traySection').style.display = 'none';
+  document.getElementById('submitBtn').style.display = 'none';
+  document.getElementById('mainCaption').textContent = 'BOARD';
+
+  generateSolution();
+  const mainBoard = document.getElementById('mainBoard');
+  mainBoard.classList.toggle('bricks-mode', gameMode === 'bricks');
+  renderBoard(mainBoard, gameMode === 'bricks' ? {} : solution, false);
+  startMemorize();
+}
+
+function generateSolution() {
+  solution = gameMode === 'bricks' ? generateBricksPosition(diff) : generatePosition(diff);
+}
+
+// ---- RENDER BOARD ----
+function renderBoard(boardEl, pieces, interactive) {
+  boardEl.innerHTML = '';
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const cell = document.createElement('div');
+      cell.className = 'cell ' + ((r + c) % 2 === 0 ? 'light' : 'dark');
+      cell.dataset.r = r;
+      cell.dataset.c = c;
+
+      const key = `${r},${c}`;
+      if (pieces[key]) cell.appendChild(makePieceEl(pieces[key]));
+
+      if (interactive) {
+        cell.classList.add('recall-mode');
+        cell.addEventListener('dragover', onDragOver);
+        cell.addEventListener('dragleave', onDragLeave);
+        cell.addEventListener('drop', onDrop);
+        cell.addEventListener('click', onCellClick);
+        if (pieces[key]) {
+          cell.draggable = true;
+          cell.addEventListener('dragstart', onBoardPieceDrag);
+          cell.style.cursor = 'grab';
+        }
+      }
+
+      boardEl.appendChild(cell);
+    }
+  }
+}
+
+function makePieceImg(pieceKey) {
+  const img = document.createElement('img');
+  img.src = PIECE_IMGS[pieceKey];
+  img.className = 'piece-img';
+  img.alt = pieceKey;
+  img.dataset.piece = pieceKey;
+  img.draggable = false;
+  return img;
+}
+
+function renderRecall() {
+  const board = document.getElementById('mainBoard');
+  board.classList.toggle('bricks-mode', gameMode === 'bricks');
+  renderBoard(board, playerAnswer, true);
+}
+
+// ---- MEMORIZE PHASE ----
+function startMemorize() {
+  phase = 'memorize';
+  const { time } = DIFF_CONFIG[diff];
+  timeLeft = time;
+  document.getElementById('phaseLabel').textContent = 'MEMORIZE';
+  document.getElementById('memorizePanel').classList.add('visible');
+  updateTimer();
+  // Show popup first — timer starts after dismissal
+  timerPaused = true;
+  document.getElementById('introPopup').classList.add('show');
+}
+
+function updateTimer() {
+  const el = document.getElementById('bigTimer');
+  el.textContent = timeLeft > 0 ? timeLeft : '0';
+  el.className = 'big-timer' + (timeLeft <= 5 && timeLeft > 0 ? ' urgent' : '');
+}
+
+// ---- RECALL PHASE ----
+function startRecall() {
+  phase = 'recall';
+  document.getElementById('phaseLabel').textContent = 'RECALL';
+  document.getElementById('mainCaption').textContent = 'YOUR ANSWER';
+  document.getElementById('memorizePanel').classList.remove('visible');
+  document.getElementById('submitBtn').style.display = 'inline-block';
+
+  playerAnswer = {};
+  renderRecall();
+  buildTray();
+  document.getElementById('traySection').style.display = 'flex';
+}
+
+// ---- TRAY ----
+function buildTray() {
+  const trayEl = document.getElementById('tray');
+  trayEl.innerHTML = '';
+  trayItems = Object.values(solution).map((pk, i) => ({ id: i, pieceKey: pk, used: false }));
+  shuffle(trayItems);
+  trayItems.forEach(item => {
+    const slot = document.createElement('div');
+    slot.className = 'tray-slot';
+    slot.dataset.id = item.id;
+    const el = makePieceEl(item.pieceKey);
+    el.draggable = true;
+    el.addEventListener('dragstart', e => {
+      dragPayload = { source: 'tray', id: item.id, pieceKey: item.pieceKey };
+      e.dataTransfer.effectAllowed = 'move';
+    });
+    slot.appendChild(el);
+    slot.addEventListener('click', () => onTrayClick(item.id));
+    trayEl.appendChild(slot);
+  });
+}
+
+function syncTray() {
+  document.getElementById('tray').querySelectorAll('.tray-slot').forEach(slot => {
+    const id = parseInt(slot.dataset.id);
+    const item = trayItems.find(t => t.id === id);
+    slot.classList.toggle('used', item.used);
+    slot.classList.toggle('selected', selected === id);
+  });
+}
+
+function onTrayClick(id) {
+  const item = trayItems.find(t => t.id === id);
+  if (!item || item.used) return;
+  selected = (selected === id) ? null : id;
+  syncTray();
+}
+
+// ---- DRAG FROM BOARD ----
+function onBoardPieceDrag(e) {
+  const cell = e.currentTarget;
+  const r = +cell.dataset.r, c = +cell.dataset.c;
+  dragPayload = { source: 'board', r, c, pieceKey: playerAnswer[`${r},${c}`] };
+  e.dataTransfer.effectAllowed = 'move';
+}
+
+function onDragOver(e) {
+  e.preventDefault();
+  e.currentTarget.classList.add('drag-over');
+}
+function onDragLeave(e) { e.currentTarget.classList.remove('drag-over'); }
+
+function onDrop(e) {
+  e.preventDefault();
+  e.currentTarget.classList.remove('drag-over');
+  if (!dragPayload) return;
+  const cell = e.currentTarget;
+  drop(+cell.dataset.r, +cell.dataset.c, dragPayload);
+  dragPayload = null;
+}
+
+function onCellClick(e) {
+  if (phase !== 'recall') return;
+  const cell = e.currentTarget;
+  const r = +cell.dataset.r, c = +cell.dataset.c;
+  const key = `${r},${c}`;
+
+  if (selected !== null) {
+    const item = trayItems.find(t => t.id === selected);
+    if (!item) return;
+    if (playerAnswer[key]) returnPieceToTray(key);
+    playerAnswer[key] = item.pieceKey;
+    item.used = true;
+    selected = null;
+    renderRecall();
+    syncTray();
+  } else if (playerAnswer[key]) {
+    returnPieceToTray(key);
+    delete playerAnswer[key];
+    renderRecall();
+    syncTray();
+  }
+}
+
+function drop(r, c, payload) {
+  const key = `${r},${c}`;
+  if (payload.source === 'tray') {
+    const item = trayItems.find(t => t.id === payload.id);
+    if (!item || item.used) return;
+    if (playerAnswer[key]) returnPieceToTray(key);
+    playerAnswer[key] = payload.pieceKey;
+    item.used = true;
+  } else {
+    const fromKey = `${payload.r},${payload.c}`;
+    if (fromKey === key) return;
+    const existing = playerAnswer[key];
+    playerAnswer[key] = payload.pieceKey;
+    if (existing) playerAnswer[fromKey] = existing;
+    else delete playerAnswer[fromKey];
+  }
+  renderRecall();
+  syncTray();
+}
+
+function returnPieceToTray(key) {
+  const pk = playerAnswer[key];
+  const item = trayItems.find(t => t.used && t.pieceKey === pk);
+  if (item) item.used = false;
+}
+
+// ---- RESULTS ----
+function showResults() {
+  phase = 'result';
+  document.getElementById('phaseLabel').textContent = 'RESULTS';
+  document.getElementById('game').querySelector('.game-body').style.display = 'none';
+  document.getElementById('actionRow').style.display = 'none';
+
+  // Fill result board labels
+  const ranks = ['8','7','6','5','4','3','2','1'];
+  const files = ['A','B','C','D','E','F','G','H'];
+  ['resRankLabels1','resRankLabels2'].forEach(id => {
+    document.getElementById(id).innerHTML = ranks.map(r => `<span>${r}</span>`).join('');
+  });
+  ['resFileLabels1','resFileLabels2'].forEach(id => {
+    document.getElementById(id).innerHTML = files.map(f => `<span>${f}</span>`).join('');
+  });
+
+  const isBricks = gameMode === 'bricks';
+  ['resBoardMain','resBoardOrig'].forEach(id => {
+    document.getElementById(id).classList.toggle('bricks-mode', isBricks);
+  });
+  renderResultBoard(document.getElementById('resBoardMain'), playerAnswer, solution);
+  renderBoard(document.getElementById('resBoardOrig'), solution, false);
+
+  const total = Object.keys(solution).length;
+  let correct = 0;
+  for (const key of Object.keys(solution)) {
+    if (playerAnswer[key] === solution[key]) correct++;
+  }
+  const pct = Math.round((correct / total) * 100);
+
+  document.getElementById('scoreBig').textContent = `${correct} / ${total}`;
+  document.getElementById('scorePct').textContent = `${pct}%`;
+  document.getElementById('resultsView').style.display = 'flex';
+}
+
+function renderResultBoard(boardEl, answer, sol) {
+  boardEl.innerHTML = '';
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const cell = document.createElement('div');
+      const key = `${r},${c}`;
+      let cls = 'cell ' + ((r + c) % 2 === 0 ? 'light' : 'dark');
+
+      if (sol[key] && answer[key] === sol[key]) {
+        cls += ' correct';
+        cell.appendChild(makePieceEl(answer[key]));
+      } else if (answer[key] && sol[key] && answer[key] !== sol[key]) {
+        cls += ' wrong';
+        cell.appendChild(makePieceEl(answer[key]));
+      } else if (sol[key] && !answer[key]) {
+        cls += ' missed';
+        cell.appendChild(makePieceEl(sol[key]));
+      } else if (answer[key] && !sol[key]) {
+        cls += ' wrong';
+        cell.appendChild(makePieceEl(answer[key]));
+      }
+      cell.className = cls;
+      boardEl.appendChild(cell);
+    }
+  }
+}
+
+// ---- UTILS ----
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+</script>
+</body>
+</html>
